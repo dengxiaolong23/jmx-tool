@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JMeter 可视化脚本生成工具 - Web 版</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #f0f2f5;
+    color: #2c3e50;
+    line-height: 1.6;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  header {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: #fff;
+    padding: 20px 30px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(52,152,219,0.3);
+  }
+  header h1 { font-size: 24px; font-weight: 600; }
+  header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-radius: 10px 10px 0 0;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .tab {
+    flex: 1;
+    padding: 14px 20px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 500;
+    color: #7f8c8d;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .tab:hover { background: #f8f9fa; }
+  .tab.active {
+    color: #2980b9;
+    border-bottom-color: #3498db;
+    background: #fff;
+  }
+
+  .tab-content {
+    background: #fff;
+    padding: 24px;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    min-height: 600px;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Form sections */
+  .section {
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 18px;
+    background: #fafbfc;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #34495e;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e8e8e8;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .form-item { display: flex; flex-direction: column; }
+  .form-item.full { grid-column: 1 / -1; }
+  .form-item label {
+    font-size: 13px;
+    color: #7f8c8d;
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  .form-item input,
+  .form-item select,
+  .form-item textarea {
+    padding: 8px 12px;
+    border: 1px solid #dcdfe6;
+    border-radius: 5px;
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    background: #fff;
+  }
+  .form-item input:focus,
+  .form-item select:focus,
+  .form-item textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 2px rgba(52,152,219,0.15);
+  }
+  .form-item textarea {
+    resize: vertical;
+    min-height: 160px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* Radio group */
+  .radio-group {
+    display: flex;
+    gap: 16px;
+    padding: 8px 0;
+  }
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: normal;
+    color: #2c3e50;
+    margin-bottom: 0;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(52,152,219,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(52,152,219,0.4); }
+  .btn-secondary {
+    background: #ecf0f1;
+    color: #2c3e50;
+  }
+  .btn-secondary:hover { background: #dfe6e9; }
+  .btn-danger { background: #e74c3c; color: #fff; }
+  .btn-danger:hover { background: #c0392b; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e8e8e8;
+  }
+
+  /* Dynamic rows */
+  .dynamic-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 8px;
+    background: #fff;
+    border-radius: 5px;
+    border: 1px solid #ebeef5;
+  }
+  .dynamic-row input {
+    padding: 6px 10px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .dynamic-row .btn { padding: 6px 12px; font-size: 12px; }
+
+  /* CSV upload wrap */
+  .cp-upload-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .cp-upload-wrap .cp-file { display: none; }
+  .cp-filename {
+    font-size: 12px;
+    color: #67c23a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+  }
+
+  /* Assert rows */
+  .assert-row {
+    background: #fff;
+    border: 1px solid #ebeef5;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 120px 1fr 100px;
+    gap: 10px;
+    align-items: center;
+  }
+  .assert-row select, .assert-row input {
+    padding: 6px 10px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  /* Debug section */
+  .debug-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .debug-container .section { margin-bottom: 0; }
+  .debug-request-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 140px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .debug-request-row input, .debug-request-row select {
+    padding: 8px 12px;
+    border: 1px solid #dcdfe6;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+
+  .response-meta {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #ebeef5;
+    font-size: 13px;
+  }
+  .response-meta .status-ok { color: #27ae60; font-weight: 600; }
+  .response-meta .status-err { color: #e74c3c; font-weight: 600; }
+  .response-meta span { color: #7f8c8d; }
+  .response-meta b { color: #2c3e50; }
+
+  .response-body {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 14px;
+    border-radius: 6px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    max-height: 400px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* Log area */
+  .log-area {
+    background: #1e1e1e;
+    color: #9cdcfe;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    max-height: 200px;
+    overflow: auto;
+    margin-top: 14px;
+  }
+  .log-area .log-success { color: #4ec9b0; }
+  .log-area .log-error { color: #f48771; }
+  .log-area .log-info { color: #569cd6; }
+
+  /* Files list */
+  .file-list { margin-top: 10px; }
+  .file-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #fff;
+    border: 1px solid #ebeef5;
+    border-radius: 5px;
+    margin-bottom: 6px;
+  }
+  .file-info { font-size: 13px; color: #2c3e50; }
+  .file-info small { color: #95a5a6; margin-left: 10px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    padding: 12px 24px;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(-20px);
+    transition: all 0.3s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast-success { background: #27ae60; }
+  .toast-error { background: #e74c3c; }
+  .toast-info { background: #3498db; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .debug-container { grid-template-columns: 1fr; }
+    .debug-request-row { grid-template-columns: 80px 1fr 100px; }
+  }
+
+  /* ========== Tree Preview Modal ========== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9998;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 12px;
+    width: 720px;
+    max-width: 95vw;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 16px 24px;
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close {
+    background: none; border: none; color: #fff;
+    font-size: 22px; cursor: pointer; line-height: 1;
+  }
+  .modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* Tree */
+  .tree {
+    font-family: 'Microsoft YaHei', sans-serif;
+    font-size: 13px;
+  }
+  .tree-node { margin: 2px 0; }
+  .tree-node-row {
+    display: flex;
+    align-items: flex-start;
+    padding: 5px 0;
+    border-radius: 4px;
+    cursor: default;
+  }
+  .tree-node-row.clickable { cursor: pointer; }
+  .tree-node-row.clickable:hover { background: #f0f7ff; }
+  .tree-toggle {
+    width: 20px; text-align: center;
+    color: #3498db; font-weight: bold;
+    flex-shrink: 0; user-select: none;
+  }
+  .tree-toggle.empty { color: #ccc; visibility: hidden; }
+  .tree-label {
+    flex: 1; min-width: 0;
+    word-break: break-all;
+  }
+  .tree-children {
+    padding-left: 20px;
+    border-left: 1px dashed #dcdfe6;
+    margin-left: 10px;
+  }
+
+  /* Type-based colors - JMeter Results Tree style */
+  .tree-type-sampler .tree-label { font-weight: 700; font-size: 14px; }
+  .tree-type-sampler.status-pass .tree-label { color: #27ae60; }
+  .tree-type-sampler.status-fail .tree-label { color: #e74c3c; }
+  .tree-type-sampler.status-error .tree-label { color: #e67e22; }
+  .tree-type-section .tree-label { font-weight: 600; color: #2980b9; }
+  .tree-type-detail .tree-label { color: #2c3e50; }
+  .tree-type-detail.highlight-green .tree-label { color: #27ae60; font-weight: 600; }
+  .tree-type-detail.highlight-red .tree-label { color: #e74c3c; font-weight: 600; }
+  .tree-type-code .tree-label { font-family: Consolas, Monaco, monospace; font-size: 11px; color: #555; }
+  .tree-type-assert_pass .tree-label { color: #27ae60; font-weight: 500; }
+  .tree-type-assert_fail .tree-label { color: #e74c3c; font-weight: 500; }
+  .tree-type-error .tree-label { color: #e74c3c; }
+  .tree-type-info .tree-label { color: #7f8c8d; font-style: italic; }
+
+  /* Sampler header meta */
+  .sampler-meta {
+    display: flex;
+    gap: 14px;
+    padding: 8px 14px;
+    margin: 6px 0 10px 0;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border: 1px solid #e8e8e8;
+    font-size: 12px;
+  }
+  .sampler-meta .meta-item { color: #7f8c8d; }
+  .sampler-meta .meta-item b { color: #2c3e50; margin-left: 4px; }
+  .sampler-meta .meta-status-pass b { color: #27ae60; }
+  .sampler-meta .meta-status-fail b { color: #e74c3c; }
+  .sampler-meta .meta-status-error b { color: #e67e22; }
+
+  /* ========== Results Tree - JMeter 风格 ========== */
+  .modal-box { display: flex; flex-direction: column; }
+  .modal-box.modal-full { height: 85vh; }
+  .rt-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e8e8e8;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .rt-stats { display: flex; gap: 14px; flex-wrap: wrap; }
+  .rt-stat { font-size: 12px; color: #7f8c8d; }
+  .rt-stat b { margin-left: 3px; font-weight: 600; color: #2c3e50; }
+  .rt-stat-total b { color: #2980b9; }
+  .rt-stat-pass b { color: #27ae60; }
+  .rt-stat-http b { color: #e67e22; }
+  .rt-stat-assert b { color: #e74c3c; }
+  .rt-stat-error b { color: #c0392b; }
+
+  .rt-actions { display: flex; gap: 8px; }
+
+  .rt-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .rt-list {
+    width: 340px;
+    flex-shrink: 0;
+    border-right: 1px solid #e8e8e8;
+    overflow-y: auto;
+    background: #fafbfc;
+  }
+  .rt-detail {
+    flex: 1;
+    overflow-y: auto;
+    background: #fff;
+  }
+  .rt-list-empty, .rt-detail-empty {
+    color: #95a5a6;
+    text-align: center;
+    padding: 40px 20px;
+    font-size: 13px;
+  }
+
+  /* 列表项 */
+  .rt-item {
+    border-bottom: 1px solid #ebeef5;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .rt-item:hover { background: #f0f7ff; }
+  .rt-item.selected { background: #d4e9fc; border-left: 3px solid #3498db; }
+  .rt-item-row1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .rt-item-row1 .rt-id { color: #95a5a6; }
+  .rt-item-row1 .rt-status {
+    font-weight: 700; font-size: 11px;
+    padding: 1px 8px; border-radius: 3px;
+  }
+  .rt-status-pass { background: #d4edda; color: #155724; }
+  .rt-status-http_fail { background: #f8d7da; color: #721c24; }
+  .rt-status-assert_fail { background: #fff3cd; color: #856404; }
+  .rt-status-error { background: #f5c6cb; color: #721c24; }
+
+  .rt-item-row2 {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 13px;
+    color: #2c3e50;
+    margin-bottom: 3px;
+  }
+  .rt-item-row2 .rt-method {
+    font-weight: 700;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    background: #3498db; color: #fff;
+  }
+  .rt-item-row2 .rt-url {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; min-width: 0;
+  }
+  .rt-item-row3 {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #95a5a6;
+  }
+  .rt-item-row3 b { color: #2c3e50; font-weight: 600; }
+
+  /* 详情区域 */
+  .rt-detail-header {
+    padding: 14px 18px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e8e8e8;
+  }
+  .rt-detail-header h4 {
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: #2c3e50;
+  }
+  .rt-detail-meta {
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    color: #7f8c8d;
+    flex-wrap: wrap;
+  }
+  .rt-detail-meta b { color: #2c3e50; }
+
+  .rt-section {
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 18px;
+  }
+  .rt-section:last-child { border-bottom: none; }
+  .rt-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #2980b9;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rt-section-title .rt-section-badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 3px;
+  }
+  .rt-badge-pass { background: #d4edda; color: #155724; }
+  .rt-badge-fail { background: #f8d7da; color: #721c24; }
+  .rt-badge-error { background: #f5c6cb; color: #721c24; }
+
+  .rt-kv {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 4px 10px;
+    font-size: 12px;
+  }
+  .rt-kv .rt-k { color: #7f8c8d; }
+  .rt-kv .rt-v { color: #2c3e50; font-family: Consolas, Monaco, monospace; word-break: break-all; }
+
+  .rt-code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 12px 14px;
+    border-radius: 5px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    max-height: 300px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .rt-assert-item {
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .rt-assert-item.pass { background: #d4edda; color: #155724; }
+  .rt-assert-item.fail { background: #f8d7da; color: #721c24; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎯 JMeter 可视化脚本生成工具</h1>
+    <p>Web 版 — 支持 JMX 脚本生成 + 接口实时调试</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('generator')">📝 JMX 脚本生成</div>
+    <div class="tab" onclick="switchTab('debugger')">🔍 接口调试</div>
+    <div class="tab" onclick="switchTab('files')">📂 生成文件</div>
+  </div>
+
+  <!-- Tab 1: JMX Generator -->
+  <div class="tab-content">
+    <div id="tab-generator" class="tab-pane active">
+
+      <!-- HTTP 默认值 -->
+      <div class="section">
+        <div class="section-title">🔗 HTTP 请求默认值</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>域名 (Domain)</label>
+            <input id="g-domain" value="36.155.99.84">
+          </div>
+          <div class="form-item">
+            <label>端口 (Port)</label>
+            <input id="g-port" value="8443">
+          </div>
+          <div class="form-item">
+            <label>协议 (Protocol)</label>
+            <select id="g-protocol">
+              <option value="https" selected>https</option>
+              <option value="http">http</option>
+            </select>
+          </div>
+          <div class="form-item full">
+            <label>路径 (Path)</label>
+            <input id="g-path" value="/rds/api/recommend/video/engine/strategy">
+          </div>
+        </div>
+      </div>
+
+      <!-- 接口参数 -->
+      <div class="section">
+        <div class="section-title">📦 接口参数</div>
+        <div class="radio-group" style="margin-bottom: 14px;">
+          <label><input type="radio" name="g-method" value="POST" checked onchange="toggleMethod()"> POST</label>
+          <label><input type="radio" name="g-method" value="GET" onchange="toggleMethod()"> GET</label>
+        </div>
+
+        <!-- JSON Body (POST) -->
+        <div id="post-body-section">
+          <div class="form-item full">
+            <label>JSON 请求体</label>
+            <textarea id="g-json-body">{
+    "recommendId": "",
+    "deviceId": "18583778357",
+    "userId": "1211146591",
+    "size": "4",
+    "parentItemId": "",
+    "reqExpandFieldData": {
+        "firstRequest": "1",
+        "compFirstRequest": "1"
+    }
+}</textarea>
+          </div>
+        </div>
+
+        <!-- URL Params (GET) -->
+        <div id="get-params-section" style="display:none;">
+          <div style="font-size:13px;color:#7f8c8d;margin-bottom:8px;">URL 参数 (Key-Value)</div>
+          <div id="get-params-list">
+            <div class="dynamic-row">
+              <input class="gp-key" value="recommendId" placeholder="Key">
+              <input class="gp-value" value="" placeholder="Value">
+              <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+            </div>
+            <div class="dynamic-row">
+              <input class="gp-key" value="deviceId">
+              <input class="gp-value" value="18583778357">
+              <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+            </div>
+            <div class="dynamic-row">
+              <input class="gp-key" value="userId">
+              <input class="gp-value" value="1211146591">
+              <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="addGetParam()">+ 添加参数</button>
+        </div>
+
+        <!-- CSV 参数化 -->
+        <div style="margin-top: 16px;">
+          <div style="font-size:13px;font-weight:600;color:#34495e;margin-bottom:8px;">📄 CSV 参数化 (可选)</div>
+          <div id="csv-params-list"></div>
+          <button class="btn btn-secondary btn-sm" onclick="addCsvParam()">+ 添加 CSV 参数</button>
+        </div>
+      </div>
+
+      <!-- 响应断言 -->
+      <div class="section">
+        <div class="section-title">✅ 响应断言</div>
+        <div id="assert-list">
+          <div class="assert-row">
+            <select class="as-field">
+              <option value="Assertion.response_data">response_data</option>
+              <option value="Assertion.response_code">response_code</option>
+              <option value="Assertion.response_message">response_message</option>
+              <option value="Assertion.response_headers">response_headers</option>
+              <option value="Assertion.response_code_and_message">response_code_and_message</option>
+            </select>
+            <select class="as-pattern">
+              <option value="1">1 - 等于</option>
+              <option value="2" selected>2 - 包含</option>
+              <option value="3">3 - 匹配</option>
+              <option value="4">4 - 前缀</option>
+              <option value="5">5 - 后缀</option>
+            </select>
+            <input class="as-value" value='"code":200'>
+            <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+          </div>
+          <div class="assert-row">
+            <select class="as-field">
+              <option value="Assertion.response_data" selected>response_data</option>
+              <option value="Assertion.response_code">response_code</option>
+              <option value="Assertion.response_message">response_message</option>
+              <option value="Assertion.response_headers">response_headers</option>
+              <option value="Assertion.response_code_and_message">response_code_and_message</option>
+            </select>
+            <select class="as-pattern">
+              <option value="1">1 - 等于</option>
+              <option value="2" selected>2 - 包含</option>
+              <option value="3">3 - 匹配</option>
+              <option value="4">4 - 前缀</option>
+              <option value="5">5 - 后缀</option>
+            </select>
+            <input class="as-value" value='"success":true'>
+            <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="addAssert()">+ 新增断言</button>
+      </div>
+
+      <!-- 压测配置 -->
+      <div class="section">
+        <div class="section-title">⚙️ 压测配置</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label>场景名称</label>
+            <input id="g-scene" value="性能测试">
+          </div>
+          <div class="form-item">
+            <label>线程数</label>
+            <input id="g-threads" type="number" value="50">
+          </div>
+          <div class="form-item">
+            <label>循环次数</label>
+            <input id="g-loops" type="number" value="10">
+          </div>
+          <div class="form-item">
+            <label>启动时间（秒）</label>
+            <input id="g-ramp" type="number" value="10">
+          </div>
+        </div>
+      </div>
+
+      <!-- 操作按钮 + 日志 -->
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="previewTree()">🔍 察看结果树</button>
+        <button class="btn btn-primary" onclick="generateJmx()">🚀 生成 JMX 脚本</button>
+        <button class="btn btn-secondary" onclick="refreshFiles()">📂 刷新文件列表</button>
+      </div>
+
+      <div class="log-area" id="log-area">
+        <div class="log-info">// 日志输出区域...</div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Debugger -->
+    <div id="tab-debugger" class="tab-pane">
+      <div class="debug-container">
+        <!-- 请求侧 -->
+        <div>
+          <div class="section">
+            <div class="section-title">📤 发送请求</div>
+            <div class="debug-request-row">
+              <label>请求方式</label>
+              <select id="d-method" style="width:100%;">
+                <option value="POST" selected>POST</option>
+                <option value="GET">GET</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+            <div class="debug-request-row">
+              <label>URL</label>
+              <input id="d-url" value="https://36.155.99.84:8443/rds/api/recommend/video/engine/strategy" style="width:100%;">
+              <button class="btn btn-primary btn-sm" onclick="sendDebug()" id="debug-btn">发送请求</button>
+            </div>
+
+            <div style="margin-top: 14px;">
+              <div style="font-size:13px;font-weight:600;color:#34495e;margin-bottom:8px;">请求 Headers</div>
+              <div id="d-headers">
+                <div class="dynamic-row">
+                  <input class="dh-name" value="Content-Type" placeholder="Header 名">
+                  <input class="dh-value" value="application/json" placeholder="Header 值">
+                  <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+                </div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="addDebugHeader()">+ 添加 Header</button>
+            </div>
+
+            <div class="form-item" style="margin-top: 14px;">
+              <label>请求 Body (JSON)</label>
+              <textarea id="d-body">{
+    "recommendId": "",
+    "deviceId": "18583778357",
+    "userId": "1211146591",
+    "size": "4",
+    "parentItemId": "",
+    "reqExpandFieldData": {
+        "firstRequest": "1",
+        "compFirstRequest": "1"
+    }
+}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 响应侧 -->
+        <div>
+          <div class="section" style="min-height: 500px;">
+            <div class="section-title">📥 响应结果</div>
+            <div class="response-meta" id="d-meta" style="display:none;">
+              <span>状态码: <b id="d-status">-</b></span>
+              <span>耗时: <b id="d-elapsed">-</b>s</span>
+              <span>URL: <b id="d-res-url" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;display:inline-block;"></b></span>
+            </div>
+            <div id="d-response" style="color:#95a5a6;text-align:center;padding:60px 20px;">
+              点击「发送请求」查看接口响应结果
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Files -->
+    <div id="tab-files" class="tab-pane">
+      <div class="section">
+        <div class="section-title">📂 已生成的 JMX 文件</div>
+        <div class="btn-row" style="margin-top: 0; border: none; padding: 0;">
+          <button class="btn btn-primary" onclick="refreshFiles()">🔄 刷新列表</button>
+        </div>
+        <div class="file-list" id="file-list" style="margin-top: 14px;">
+          <div style="color:#95a5a6;text-align:center;padding:40px;">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Results Tree Modal -->
+<div class="modal-overlay" id="preview-modal" onclick="if(event.target===this)closePreview()">
+  <div class="modal-box" style="width:960px;max-width:98vw;">
+    <div class="modal-header">
+      <h3>🔍 察看结果树 — 历史请求日志（左侧列表点击查看详情）</h3>
+      <button class="modal-close" onclick="closePreview()">✕</button>
+    </div>
+
+    <!-- 统计 + 工具栏 -->
+    <div class="rt-toolbar">
+      <div class="rt-stats">
+        <span class="rt-stat rt-stat-total">总计: <b id="rt-stat-total">0</b></span>
+        <span class="rt-stat rt-stat-pass">✅ 通过: <b id="rt-stat-pass">0</b></span>
+        <span class="rt-stat rt-stat-http">⚠️ HTTP失败: <b id="rt-stat-http">0</b></span>
+        <span class="rt-stat rt-stat-assert">❌ 断言失败: <b id="rt-stat-assert">0</b></span>
+        <span class="rt-stat rt-stat-error">🚫 连接错误: <b id="rt-stat-error">0</b></span>
+      </div>
+      <div class="rt-actions">
+        <button class="btn btn-secondary btn-sm" onclick="refreshResults()">🔄 刷新</button>
+        <button class="btn btn-danger btn-sm" onclick="clearResults()">🗑️ 清空日志</button>
+      </div>
+    </div>
+
+    <!-- 左右分栏 -->
+    <div class="rt-body">
+      <!-- 左侧：历史日志列表 -->
+      <div class="rt-list" id="rt-list">
+        <div class="rt-list-empty">点击「🔍 察看结果树」发送请求，日志会在这里累积</div>
+      </div>
+
+      <!-- 右侧：详情 -->
+      <div class="rt-detail" id="rt-detail">
+        <div class="rt-detail-empty">← 点击左侧某条日志查看完整请求/响应详情</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== Utility ==========
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ========== Tabs ==========
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'files') refreshFiles();
+}
+
+// ========== Toast ==========
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast toast-' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ========== Log ==========
+function log(msg, type = 'info') {
+  const area = document.getElementById('log-area');
+  const cls = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : 'log-info';
+  const time = new Date().toLocaleTimeString();
+  area.innerHTML += `<div class="${cls}">[${time}] ${msg}</div>`;
+  area.scrollTop = area.scrollHeight;
+}
+
+// ========== Results Tree ==========
+let _rtSelectedId = null;
+
+async function previewTree() {
+  // 先打开弹窗
+  document.getElementById('preview-modal').classList.add('show');
+  refreshResults();
+
+  // 收集参数发送请求
+  const method = document.querySelector('input[name="g-method"]:checked').value;
+  const getParams = [];
+  if (method === 'GET') {
+    document.querySelectorAll('#get-params-list .dynamic-row').forEach(row => {
+      const key = row.querySelector('.gp-key').value.trim();
+      const value = row.querySelector('.gp-value').value.trim();
+      if (key) getParams.push({ key, value });
+    });
+  }
+  const assertions = [];
+  document.querySelectorAll('#assert-list .assert-row').forEach(row => {
+    const field = row.querySelector('.as-field').value;
+    const pattern = row.querySelector('.as-pattern').value;
+    const value = row.querySelector('.as-value').value.trim();
+    if (value) assertions.push({ field, pattern, value });
+  });
+
+  const csvParams = [];
+  document.querySelectorAll('#csv-params-list .dynamic-row').forEach(row => {
+    const v = row.querySelector('.cp-var').value.trim();
+    const p = row.querySelector('.cp-path').value.trim();
+    if (v && p) csvParams.push({ var: v, path: p });
+  });
+
+  const data = {
+    scene_name: document.getElementById('g-scene').value,
+    domain: document.getElementById('g-domain').value,
+    port: document.getElementById('g-port').value,
+    protocol: document.getElementById('g-protocol').value,
+    path: document.getElementById('g-path').value,
+    method: method,
+    json_body: method === 'POST' ? document.getElementById('g-json-body').value : '',
+    get_params: getParams,
+    assertions: assertions,
+    csv_params: csvParams,
+  };
+
+  log('📡 发送请求到 ' + data.domain + data.path + ' ...', 'info');
+  const btn = document.querySelector('button[onclick="previewTree()"]');
+  if (btn) { btn.disabled = true; btn.textContent = '请求中...'; }
+
+  try {
+    const resp = await fetch('/api/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await resp.json();
+    if (result.success) {
+      log(`✅ 请求完成 #${result.log_id}`, 'success');
+      // 刷新列表 + 自动选中最新
+      await refreshResults();
+      await showResultDetail(result.log_id);
+    } else {
+      log(`❌ ${result.error}`, 'error');
+      await refreshResults();
+    }
+  } catch (e) {
+    log(`❌ 请求失败: ${e.message}`, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔍 察看结果树'; }
+  }
+}
+
+function closePreview() {
+  document.getElementById('preview-modal').classList.remove('show');
+}
+
+async function refreshResults() {
+  try {
+    const resp = await fetch('/api/results');
+    const result = await resp.json();
+    if (!result.success) return;
+
+    // 更新统计
+    const s = result.stats;
+    document.getElementById('rt-stat-total').textContent = s.total;
+    document.getElementById('rt-stat-pass').textContent = s.pass;
+    document.getElementById('rt-stat-http').textContent = s.http_fail;
+    document.getElementById('rt-stat-assert').textContent = s.assert_fail;
+    document.getElementById('rt-stat-error').textContent = s.error;
+
+    // 更新列表
+    const listEl = document.getElementById('rt-list');
+    if (result.logs.length === 0) {
+      listEl.innerHTML = '<div class="rt-list-empty">暂无日志，点击「🔍 察看结果树」发送请求</div>';
+      return;
+    }
+
+    const statusMap = {
+      pass: ['rt-status-pass', '✅ PASS'],
+      http_fail: ['rt-status-http_fail', '⚠️ HTTP失败'],
+      assert_fail: ['rt-status-assert_fail', '❌ 断言失败'],
+      error: ['rt-status-error', '🚫 连接错误'],
+    };
+
+    listEl.innerHTML = result.logs.map(l => {
+      const [cls, label] = statusMap[l.overall] || ['rt-status-error', '?'];
+      const selCls = (_rtSelectedId === l.id) ? ' selected' : '';
+      return `
+        <div class="rt-item${selCls}" onclick="showResultDetail(${l.id})">
+          <div class="rt-item-row1">
+            <span class="rt-id">#${l.id} · ${l.time}</span>
+            <span class="rt-status ${cls}">${label}</span>
+          </div>
+          <div class="rt-item-row2">
+            <span class="rt-method">${l.method}</span>
+            <span class="rt-url" title="${escapeHtml(l.url)}">${escapeHtml(l.url)}</span>
+          </div>
+          <div class="rt-item-row3">
+            <span>状态码: <b>${l.status_code ?? '-'}</b></span>
+            <span>耗时: <b>${l.elapsed_ms} ms</b></span>
+            <span>断言: <b style="color:#27ae60;">${l.assert_pass}</b>/<b style="color:#e74c3c;">${l.assert_fail}</b></span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    console.error('refreshResults failed:', e);
+  }
+}
+
+async function showResultDetail(logId) {
+  _rtSelectedId = logId;
+  // 更新列表选中状态
+  document.querySelectorAll('.rt-item').forEach(el => {
+    el.classList.toggle('selected', el.getAttribute('onclick') === `showResultDetail(${logId})`);
+  });
+
+  const detailEl = document.getElementById('rt-detail');
+  detailEl.innerHTML = '<div style="color:#95a5a6;text-align:center;padding:40px;">加载中...</div>';
+
+  try {
+    const resp = await fetch(`/api/results/${logId}`);
+    const result = await resp.json();
+    if (!result.success) {
+      detailEl.innerHTML = `<div style="color:#e74c3c;padding:40px;text-align:center;">❌ ${result.error}</div>`;
+      return;
+    }
+    const l = result.log;
+
+    // 状态 badge
+    let badgeHtml = '';
+    if (l.overall === 'pass') badgeHtml = '<span class="rt-section-badge rt-badge-pass">✅ PASS</span>';
+    else if (l.overall === 'error') badgeHtml = '<span class="rt-section-badge rt-badge-error">🚫 连接错误</span>';
+    else badgeHtml = '<span class="rt-section-badge rt-badge-fail">❌ 失败</span>';
+
+    // 断言区
+    let assertHtml = '';
+    if (l.assertions && l.assertions.length > 0) {
+      assertHtml = l.assertions.map(a =>
+        `<div class="rt-assert-item ${a.passed ? 'pass' : 'fail'}">${a.passed ? '✅' : '❌'} ${escapeHtml(a.desc)}</div>`
+      ).join('');
+    } else {
+      assertHtml = '<div class="rt-assert-item pass">（未配置断言）</div>';
+    }
+
+    // Headers
+    const reqHeadersText = Object.keys(l.req_headers).map(k => `${k}: ${l.req_headers[k]}`).join('\n') || '(无)';
+    const respHeadersText = Object.keys(l.resp_headers).map(k => `${k}: ${l.resp_headers[k]}`).join('\n') || '(无)';
+
+    // 错误区
+    let errorSection = '';
+    if (l.error) {
+      errorSection = `
+        <div class="rt-section">
+          <div class="rt-section-title">🚨 错误信息</div>
+          <div class="rt-code-block" style="background:#3d1f1f;color:#f8d7da;">${escapeHtml(l.error)}</div>
+        </div>
+      `;
+    }
+
+    detailEl.innerHTML = `
+      <div class="rt-detail-header">
+        <h4>Sampler Result #${l.id} - ${escapeHtml(l.scene_name)}</h4>
+        <div class="rt-detail-meta">
+          <span>时间: <b>${l.time}</b></span>
+          <span>URL: <b>${escapeHtml(l.url)}</b></span>
+          <span>耗时: <b>${l.elapsed_ms} ms</b></span>
+          <span>状态码: <b>${l.status_code ?? '-'}</b></span>
+        </div>
+      </div>
+
+      <div class="rt-section">
+        <div class="rt-section-title">📤 请求 Request ${badgeHtml}</div>
+        <div class="rt-kv">
+          <div class="rt-k">Method</div><div class="rt-v">${l.method}</div>
+          <div class="rt-k">URL</div><div class="rt-v">${escapeHtml(l.url)}</div>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#7f8c8d;margin-bottom:4px;">Headers:</div>
+        <div class="rt-code-block">${escapeHtml(reqHeadersText)}</div>
+        <div style="margin-top:10px;font-size:12px;color:#7f8c8d;margin-bottom:4px;">Body:</div>
+        <div class="rt-code-block">${escapeHtml(l.req_body || '(无)')}</div>
+      </div>
+
+      ${errorSection}
+
+      ${!l.error ? `
+      <div class="rt-section">
+        <div class="rt-section-title">📥 响应 Response</div>
+        <div class="rt-kv">
+          <div class="rt-k">Status</div><div class="rt-v">${l.status_code ?? '-'}</div>
+          <div class="rt-k">耗时</div><div class="rt-v">${l.elapsed_ms} ms</div>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#7f8c8d;margin-bottom:4px;">Response Headers:</div>
+        <div class="rt-code-block">${escapeHtml(respHeadersText)}</div>
+        <div style="margin-top:10px;font-size:12px;color:#7f8c8d;margin-bottom:4px;">Response Body:</div>
+        <div class="rt-code-block">${escapeHtml(l.resp_body || '(空响应)')}</div>
+      </div>` : ''}
+
+      <div class="rt-section">
+        <div class="rt-section-title">✅ 断言结果 (${l.assert_pass} 通过 / ${l.assert_fail} 失败)</div>
+        ${assertHtml}
+      </div>
+    `;
+  } catch (e) {
+    detailEl.innerHTML = `<div style="color:#e74c3c;padding:40px;text-align:center;">❌ 加载失败: ${e.message}</div>`;
+  }
+}
+
+async function clearResults() {
+  if (!confirm('确定清空所有历史日志？')) return;
+  try {
+    const resp = await fetch('/api/results', { method: 'DELETE' });
+    const result = await resp.json();
+    if (result.success) {
+      _rtSelectedId = null;
+      refreshResults();
+      document.getElementById('rt-detail').innerHTML =
+        '<div class="rt-detail-empty">← 点击左侧某条日志查看完整请求/响应详情</div>';
+      log('🗑️ 已清空所有日志', 'success');
+    }
+  } catch (e) {
+    log('❌ 清空失败: ' + e.message, 'error');
+  }
+}
+
+// ========== Generator ==========
+function toggleMethod() {
+  const method = document.querySelector('input[name="g-method"]:checked').value;
+  document.getElementById('post-body-section').style.display = method === 'POST' ? '' : 'none';
+  document.getElementById('get-params-section').style.display = method === 'GET' ? '' : 'none';
+}
+
+function addGetParam() {
+  const html = `
+    <div class="dynamic-row">
+      <input class="gp-key" placeholder="Key">
+      <input class="gp-value" placeholder="Value">
+      <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+    </div>`;
+  document.getElementById('get-params-list').insertAdjacentHTML('beforeend', html);
+}
+
+function addCsvParam() {
+  const rowId = 'csv-' + Date.now() + '-' + Math.floor(Math.random()*1000);
+  const html = `
+    <div class="dynamic-row" id="${rowId}">
+      <input class="cp-var" placeholder="变量名 (varName)">
+      <div class="cp-upload-wrap">
+        <input type="file" class="cp-file" onchange="handleCsvUpload(this, '${rowId}')">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="this.previousElementSibling.click()">📁 选择 CSV</button>
+        <span class="cp-filename" id="${rowId}-filename" title=""></span>
+        <input type="hidden" class="cp-path" value="">
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="this.closest('.dynamic-row').remove()">删除</button>
+    </div>`;
+  document.getElementById('csv-params-list').insertAdjacentHTML('beforeend', html);
+}
+
+function handleCsvUpload(fileInput, rowId) {
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  const row = document.getElementById(rowId);
+  const filenameEl = document.getElementById(rowId + '-filename');
+  const pathInput = row.querySelector('.cp-path');
+
+  filenameEl.textContent = '⏳ 上传中...';
+  filenameEl.title = '';
+
+  fetch('/api/upload_csv', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        filenameEl.textContent = '✅ ' + data.filename + ' (' + (data.size/1024).toFixed(1) + ' KB)';
+        filenameEl.title = data.path;
+        pathInput.value = data.path;
+        log('✅ CSV 已上传: ' + data.filename, 'success');
+      } else {
+        filenameEl.textContent = '❌ ' + (data.error || '上传失败');
+        log('❌ CSV 上传失败: ' + (data.error || '未知错误'), 'error');
+      }
+    })
+    .catch(e => {
+      filenameEl.textContent = '❌ ' + e.message;
+      log('❌ CSV 上传异常: ' + e.message, 'error');
+    })
+    .finally(() => { fileInput.value = ''; });
+}
+
+function addAssert() {
+  const html = `
+    <div class="assert-row">
+      <select class="as-field">
+        <option value="Assertion.response_data" selected>response_data</option>
+        <option value="Assertion.response_code">response_code</option>
+        <option value="Assertion.response_message">response_message</option>
+        <option value="Assertion.response_headers">response_headers</option>
+        <option value="Assertion.response_code_and_message">response_code_and_message</option>
+      </select>
+      <select class="as-pattern">
+        <option value="1">1 - 等于</option>
+        <option value="2" selected>2 - 包含</option>
+        <option value="3">3 - 匹配</option>
+        <option value="4">4 - 前缀</option>
+        <option value="5">5 - 后缀</option>
+      </select>
+      <input class="as-value" placeholder="测试值">
+      <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+    </div>`;
+  document.getElementById('assert-list').insertAdjacentHTML('beforeend', html);
+}
+
+async function generateJmx() {
+  const method = document.querySelector('input[name="g-method"]:checked').value;
+
+  // 收集 GET params
+  const getParams = [];
+  if (method === 'GET') {
+    document.querySelectorAll('#get-params-list .dynamic-row').forEach(row => {
+      const key = row.querySelector('.gp-key').value.trim();
+      const value = row.querySelector('.gp-value').value.trim();
+      if (key) getParams.push({ key, value });
+    });
+  }
+
+  // 收集 CSV params
+  const csvParams = [];
+  document.querySelectorAll('#csv-params-list .dynamic-row').forEach(row => {
+    const v = row.querySelector('.cp-var').value.trim();
+    const p = row.querySelector('.cp-path').value.trim();
+    if (v && p) csvParams.push({ var: v, path: p });
+  });
+
+  // 收集断言
+  const assertions = [];
+  document.querySelectorAll('#assert-list .assert-row').forEach(row => {
+    const field = row.querySelector('.as-field').value;
+    const pattern = row.querySelector('.as-pattern').value;
+    const value = row.querySelector('.as-value').value.trim();
+    if (value) assertions.push({ field, pattern, value });
+  });
+
+  const data = {
+    scene_name: document.getElementById('g-scene').value,
+    domain: document.getElementById('g-domain').value,
+    port: document.getElementById('g-port').value,
+    protocol: document.getElementById('g-protocol').value,
+    path: document.getElementById('g-path').value,
+    method: method,
+    json_body: method === 'POST' ? document.getElementById('g-json-body').value : '',
+    get_params: getParams,
+    assertions: assertions,
+    csv_params: csvParams,
+    threads: document.getElementById('g-threads').value,
+    loops: document.getElementById('g-loops').value,
+    ramp_time: document.getElementById('g-ramp').value,
+  };
+
+  log('开始生成 JMX 脚本...', 'info');
+  const btn = event.target;
+  btn.disabled = true;
+
+  try {
+    const resp = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await resp.json();
+    if (result.success) {
+      log(`✅ ${result.message}`, 'success');
+      toast('生成成功！', 'success');
+      refreshFiles();
+    } else {
+      log(`❌ ${result.error}`, 'error');
+      toast(result.error, 'error');
+    }
+  } catch (e) {
+    log(`❌ 请求失败: ${e.message}`, 'error');
+    toast('请求失败', 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ========== Debugger ==========
+function addDebugHeader() {
+  const html = `
+    <div class="dynamic-row">
+      <input class="dh-name" placeholder="Header 名">
+      <input class="dh-value" placeholder="Header 值">
+      <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+    </div>`;
+  document.getElementById('d-headers').insertAdjacentHTML('beforeend', html);
+}
+
+async function sendDebug() {
+  const method = document.getElementById('d-method').value;
+  const url = document.getElementById('d-url').value;
+  const body = document.getElementById('d-body').value;
+
+  // 收集 headers
+  const headers = [];
+  document.querySelectorAll('#d-headers .dynamic-row').forEach(row => {
+    const n = row.querySelector('.dh-name').value.trim();
+    const v = row.querySelector('.dh-value').value.trim();
+    if (n) headers.push({ name: n, value: v });
+  });
+
+  // URL 分解（从默认值）
+  const data = {
+    url: url,
+    method: method,
+    headers: headers,
+    body: method !== 'GET' ? body : '',
+    domain: document.getElementById('g-domain').value,
+    port: document.getElementById('g-port').value,
+    protocol: document.getElementById('g-protocol').value,
+    path: document.getElementById('g-path').value,
+  };
+
+  const btn = document.getElementById('debug-btn');
+  btn.disabled = true;
+  btn.textContent = '请求中...';
+  document.getElementById('d-meta').style.display = 'none';
+  document.getElementById('d-response').textContent = '请求中...';
+
+  try {
+    const resp = await fetch('/api/debug', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await resp.json();
+
+    if (result.success) {
+      // 显示 meta
+      document.getElementById('d-meta').style.display = 'flex';
+      const statusCls = result.status_code >= 200 && result.status_code < 300 ? 'status-ok' : 'status-err';
+      document.getElementById('d-status').innerHTML = `<span class="${statusCls}">${result.status_code}</span>`;
+      document.getElementById('d-elapsed').textContent = result.elapsed;
+      document.getElementById('d-res-url').textContent = result.url;
+
+      // 显示响应
+      let display = '';
+      if (result.response_json) {
+        display = JSON.stringify(result.response_json, null, 2);
+      } else {
+        display = result.response_text || '(空响应)';
+      }
+      document.getElementById('d-response').className = 'response-body';
+      document.getElementById('d-response').textContent = display;
+    } else {
+      document.getElementById('d-response').className = 'response-body';
+      document.getElementById('d-response').textContent = '❌ ' + result.error;
+    }
+  } catch (e) {
+    document.getElementById('d-response').className = 'response-body';
+    document.getElementById('d-response').textContent = '❌ 请求失败: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '发送请求';
+  }
+}
+
+// ========== Files ==========
+async function refreshFiles() {
+  const list = document.getElementById('file-list');
+  try {
+    const resp = await fetch('/api/files');
+    const result = await resp.json();
+    if (result.success && result.files.length > 0) {
+      list.innerHTML = result.files.map(f => `
+        <div class="file-item">
+          <div class="file-info">
+            📄 ${f.name}
+            <small>${(f.size/1024).toFixed(1)} KB · ${f.modified}</small>
+          </div>
+          <a class="btn btn-primary btn-sm" href="/api/download/${encodeURIComponent(f.name)}">⬇️ 下载</a>
+        </div>
+      `).join('');
+    } else {
+      list.innerHTML = '<div style="color:#95a5a6;text-align:center;padding:40px;">暂无生成的文件</div>';
+    }
+  } catch (e) {
+    list.innerHTML = '<div style="color:#e74c3c;">加载失败: ' + e.message + '</div>';
+  }
+}
+
+// 初始化
+log('Web 工具已就绪 ✅', 'success');
+log('点击上方 Tab 切换功能', 'info');
+</script>
+</body>
+</html>

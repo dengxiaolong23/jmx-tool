@@ -1,0 +1,9 @@
+# Render 部署配置 - JMeter 可视化脚本生成工具
+services:
+  - type: web
+    name: jmeter-tool
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python web/app.py
+    region: singapore
