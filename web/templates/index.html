@@ -651,6 +651,20 @@
         </div>
       </div>
 
+      <!-- HTTP 信息头管理器 -->
+      <div class="section">
+        <div class="section-title">🧾 HTTP 信息头管理器</div>
+        <div style="font-size:13px;color:#7f8c8d;margin-bottom:8px;">随请求发送的请求头，生成 JMX 时写入「HTTP信息头管理器」。全部删除留空时默认 content-type: application/json</div>
+        <div id="header-list">
+          <div class="dynamic-row">
+            <input class="hd-name" value="content-type" placeholder="Header 名称">
+            <input class="hd-value" value="application/json" placeholder="Header 值">
+            <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="addHeaderRow()">+ 添加信息头</button>
+      </div>
+
       <!-- 接口参数 -->
       <div class="section">
         <div class="section-title">📦 接口参数</div>
@@ -992,6 +1006,7 @@ async function previewTree() {
     get_params: getParams,
     assertions: assertions,
     csv_params: csvParams,
+    headers: collectHeaders(),
   };
 
   log('📡 发送请求到 ' + data.domain + data.path + ' ...', 'info');
@@ -1211,6 +1226,26 @@ function addGetParam() {
   document.getElementById('get-params-list').insertAdjacentHTML('beforeend', html);
 }
 
+function addHeaderRow() {
+  const html = `
+    <div class="dynamic-row">
+      <input class="hd-name" placeholder="Header 名称，如 Authorization">
+      <input class="hd-value" placeholder="Header 值">
+      <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">删除</button>
+    </div>`;
+  document.getElementById('header-list').insertAdjacentHTML('beforeend', html);
+}
+
+function collectHeaders() {
+  const list = [];
+  document.querySelectorAll('#header-list .dynamic-row').forEach(row => {
+    const name = row.querySelector('.hd-name').value.trim();
+    const value = row.querySelector('.hd-value').value.trim();
+    if (name) list.push({ name, value });
+  });
+  return list;
+}
+
 function addCsvParam() {
   const rowId = 'csv-' + Date.now() + '-' + Math.floor(Math.random()*1000);
   const html = `
@@ -1325,6 +1360,7 @@ async function generateJmx() {
     get_params: getParams,
     assertions: assertions,
     csv_params: csvParams,
+    headers: collectHeaders(),
     threads: document.getElementById('g-threads').value,
     loops: document.getElementById('g-loops').value,
     ramp_time: document.getElementById('g-ramp').value,
