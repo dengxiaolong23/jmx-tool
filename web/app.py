@@ -50,8 +50,20 @@ def generate_jmx_xml(scene_name, threads=50, loops=10, ramp_time=10,
                      domain='36.155.99.84', port='8443', protocol='https',
                      path='/rds/api/recommend/video/engine/strategy',
                      method='POST', json_body='', get_params=None, assertions=None,
-                     csv_params=None):
+                     csv_params=None, headers=None):
     """生成 JMX XML 内容"""
+
+    # 生成HTTP信息头管理器XML
+    header_list = [(str(n).strip(), str(v).strip()) for n, v in (headers or []) if str(n).strip()]
+    if not header_list:
+        header_list = [('content-type', 'application/json')]
+    headers_xml = ''
+    for h_name, h_value in header_list:
+        headers_xml += f'''
+            <elementProp name="" elementType="Header">
+              <stringProp name="Header.name">{escape_xml(h_name)}</stringProp>
+              <stringProp name="Header.value">{escape_xml(h_value)}</stringProp>
+            </elementProp>'''
 
     # 生成CSVDataSet XML
     csv_xml = ''
@@ -160,11 +172,7 @@ def generate_jmx_xml(scene_name, threads=50, loops=10, ramp_time=10,
         </ConfigTestElement>
         <hashTree/>
         <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP信息头管理器" enabled="true">
-          <collectionProp name="HeaderManager.headers">
-            <elementProp name="" elementType="Header">
-              <stringProp name="Header.name">content-type</stringProp>
-              <stringProp name="Header.value">application/json</stringProp>
-            </elementProp>
+          <collectionProp name="HeaderManager.headers">{headers_xml}
           </collectionProp>
         </HeaderManager>
         <hashTree/>{csv_xml}
@@ -256,6 +264,7 @@ def api_generate():
         get_params = data.get('get_params') or []
         assertions = data.get('assertions') or []
         csv_params = data.get('csv_params') or []
+        headers_raw = data.get('headers') or []
 
         # 验证 JSON
         if method == 'POST' and json_body:
@@ -295,6 +304,16 @@ def api_generate():
                     if var and fp:
                         parsed_csv.append((var, fp))
 
+        # 解析 HTTP 信息头
+        parsed_headers = []
+        if headers_raw:
+            for h in headers_raw:
+                if isinstance(h, dict):
+                    name = (h.get('name') or '').strip()
+                    value = (h.get('value') or '').strip()
+                    if name:
+                        parsed_headers.append((name, value))
+
         # 生成 XML
         jmx_content = generate_jmx_xml(
             scene_name=scene_name,
@@ -310,6 +329,7 @@ def api_generate():
             get_params=parsed_get_params,
             assertions=parsed_assertions,
             csv_params=parsed_csv,
+            headers=parsed_headers,
         )
 
         # 保存文件
